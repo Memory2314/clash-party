@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react'
 import { getProfileStr, setProfileStr } from '@renderer/utils/ipc'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { toast } from '../base/toast'
 import { BaseEditor } from '../base/base-editor'
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 const EditFileModal: React.FC<Props> = (props) => {
   const { id, onClose } = props
   const [currData, setCurrData] = useState('')
+  const [saving, setSaving] = useState(false)
   const navigate = useNavigate()
   const { t } = useTranslation()
 
@@ -30,7 +32,11 @@ const EditFileModal: React.FC<Props> = (props) => {
       size="5xl"
       hideCloseButton
       isOpen={true}
-      onOpenChange={onClose}
+      isDismissable={!saving}
+      isKeyboardDismissDisabled={saving}
+      onOpenChange={(open) => {
+        if (!open && !saving) onClose()
+      }}
       scrollBehavior="inside"
     >
       <ModalContent className="h-full w-[calc(100%-100px)]">
@@ -58,15 +64,24 @@ const EditFileModal: React.FC<Props> = (props) => {
           <BaseEditor language="yaml" value={currData} onChange={(value) => setCurrData(value)} />
         </ModalBody>
         <ModalFooter className="pt-0">
-          <Button size="sm" variant="light" onPress={onClose}>
+          <Button size="sm" variant="light" isDisabled={saving} onPress={onClose}>
             {t('common.cancel')}
           </Button>
           <Button
             size="sm"
             color="primary"
+            isLoading={saving}
             onPress={async () => {
-              await setProfileStr(id, currData)
-              onClose()
+              setSaving(true)
+              try {
+                await setProfileStr(id, currData, { validate: true })
+                onClose()
+              } catch (error) {
+                const detail = error instanceof Error ? error.message : String(error)
+                toast.error(`${t('common.error.saveProfileConfigFailed')}: ${detail}`)
+              } finally {
+                setSaving(false)
+              }
             }}
           >
             {t('common.confirm')}

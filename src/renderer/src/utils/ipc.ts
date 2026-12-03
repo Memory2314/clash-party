@@ -87,7 +87,7 @@ interface IpcApi {
       | 'updateTimeout'
     >
   ) => Promise<Partial<IProfileItem>>
-  setProfileStr: (id: string, str: string) => Promise<void>
+  setProfileStr: (id: string, str: string, options?: { validate?: boolean }) => Promise<void>
   addProfileItem: (
     item: Partial<IProfileItem>,
     localOptions?: import('../../../shared/local-config').LocalSubscriptionOptions

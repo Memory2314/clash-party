@@ -12,6 +12,7 @@ import {
   getProfileConfig,
   getProfileItem,
   removeProfileItem,
+  setProfileStr,
   updateProfileConfig,
   updateProfileItem,
   upsertPluginProfile,
@@ -191,6 +192,25 @@ const globalOverride = (id: string) =>
 
 afterEach(() => {
   rmSync(testDir, { recursive: true, force: true })
+})
+
+describe('subscription editor save', () => {
+  it('preserves an unquoted REALITY short ID for validation and keeps the old file on rejection', async () => {
+    const content = 'proxies:\n  - name: reality\n    reality-opts:\n      short-id: 0123\n'
+    mocks.checkProfileConfig.mockRejectedValueOnce(new Error('invalid REALITY public-key'))
+
+    await expect(setProfileStr('remote', content, { validate: true })).rejects.toThrow(
+      'invalid REALITY public-key'
+    )
+    expect(mocks.generateProfile).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({
+        baseProfile: { proxies: [{ name: 'reality', 'reality-opts': { 'short-id': '0123' } }] }
+      })
+    )
+    expect(readFileSync(join(testDir, 'profiles', 'remote.yaml'), 'utf8')).toBe(oldProfile)
+    expect(mocks.hotReload).not.toHaveBeenCalled()
+  })
 })
 
 describe('remote profile candidate validation', () => {

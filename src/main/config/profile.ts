@@ -876,13 +876,22 @@ export async function getProfileStr(id: string | undefined): Promise<string> {
   }
 }
 
-export async function setProfileStr(id: string, content: string): Promise<void> {
+export async function setProfileStr(
+  id: string,
+  content: string,
+  options?: { validate?: boolean }
+): Promise<void> {
+  const item = await getProfileItem(id)
   const save = async (): Promise<void> => {
+    if (options?.validate) {
+      if (!item) throw new Error(`Profile "${id}" was not found`)
+      await validateProfileCandidate(item, content)
+    }
     const { current } = await getProfileConfig(true)
     await atomicWriteFile(profilePath(id), content, { encoding: 'utf8' })
     if (current === id) await reloadCurrentProfile()
   }
-  if (!isLocalProfile(await getProfileItem(id))) return save()
+  if (!isLocalProfile(item)) return save()
   const { withLocalConfigWrite, withLocalProfileScope } = await import('../local/store')
   await withLocalProfileScope(id, () => withLocalConfigWrite(save))
 }
